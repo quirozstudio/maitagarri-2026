@@ -18,7 +18,20 @@ function decoratePhotos(){}
 
 const reservationForm=document.querySelector('.reservation-form');
 const reservationDate=document.querySelector('#reservation-date');
+const reservationTime=document.querySelector('#reservation-time');
+const christmasEveDate='2026-12-24';
+const christmasEveLastTime='16:00';
 if(reservationDate){const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());reservationDate.min=today.toISOString().split('T')[0]}
+function updateReservationTimeLimit(){
+  if(!reservationDate||!reservationTime)return;
+  const isChristmasEve=reservationDate.value===christmasEveDate;
+  reservationTime.max=isChristmasEve?christmasEveLastTime:'';
+  reservationTime.setCustomValidity('');
+  if(isChristmasEve&&reservationTime.value>christmasEveLastTime){reservationTime.setCustomValidity('El 24 de diciembre solo se pueden solicitar reservas hasta las 16:00.');}
+}
+reservationDate?.addEventListener('change',updateReservationTimeLimit);
+reservationTime?.addEventListener('input',updateReservationTimeLimit);
+updateReservationTimeLimit();
 const bindNetlifyForm=(form,{multipart=false,successMessage,submitLabel}={})=>form?.addEventListener('submit',async event=>{
   event.preventDefault();
   const submit=form.querySelector('button[type="submit"]');
