@@ -20,21 +20,21 @@ const reservationForm=document.querySelector('.reservation-form');
 const reservationDate=document.querySelector('#reservation-date');
 const reservationTime=document.querySelector('#reservation-time');
 const christmasEveDate='2026-12-24';
-const christmasEveLastTime='15:00';
 if(reservationDate){const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());reservationDate.min=today.toISOString().split('T')[0]}
-function updateReservationTimeLimit(){
+function updateReservationAvailability(){
   if(!reservationDate||!reservationTime)return;
   const isChristmasEve=reservationDate.value===christmasEveDate;
-  reservationTime.max=isChristmasEve?christmasEveLastTime:'';
+  reservationDate.setCustomValidity(isChristmasEve?'El 24 de diciembre no hay servicio y no se aceptan reservas.':'');
+  reservationTime.max='';
   reservationTime.setCustomValidity('');
-  if(isChristmasEve&&reservationTime.value>christmasEveLastTime){reservationTime.setCustomValidity('El 24 de diciembre solo se pueden solicitar reservas hasta las 15:00.');}
 }
-reservationDate?.addEventListener('change',updateReservationTimeLimit);
-reservationTime?.addEventListener('input',updateReservationTimeLimit);
-updateReservationTimeLimit();
+reservationDate?.addEventListener('change',updateReservationAvailability);
+reservationDate?.addEventListener('input',updateReservationAvailability);
+reservationTime?.addEventListener('input',updateReservationAvailability);
+updateReservationAvailability();
 const bindNetlifyForm=(form,{multipart=false,successMessage,submitLabel}={})=>form?.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(form===reservationForm)updateReservationTimeLimit();
+  if(form===reservationForm)updateReservationAvailability();
   const submit=form.querySelector('button[type="submit"]');
   const status=form.querySelector('.form-status');
   if(!form.reportValidity())return;
