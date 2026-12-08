@@ -19,17 +19,97 @@ function decoratePhotos(){}
 const reservationForm=document.querySelector('.reservation-form');
 const reservationDate=document.querySelector('#reservation-date');
 const reservationTime=document.querySelector('#reservation-time');
+const reservationDatePicker=document.querySelector('[data-date-picker]');
+const reservationDateTrigger=document.querySelector('#reservation-date-trigger');
+const reservationDateCalendar=document.querySelector('#reservation-date-calendar');
+const reservationDateMonth=document.querySelector('[data-date-month]');
+const reservationDateGrid=document.querySelector('[data-date-grid]');
 const christmasEveDate='2026-12-24';
+const blockedReservationDates=new Set([christmasEveDate]);
+const todayDate=new Date();
+todayDate.setHours(0,0,0,0);
+let reservationVisibleMonth=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);
 if(reservationDate){const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());reservationDate.min=today.toISOString().split('T')[0]}
+const dateToValue=date=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+const valueToDate=value=>{const [year,month,day]=value.split('-').map(Number);return new Date(year,month-1,day)};
+const formatReservationDate=value=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric'}).format(valueToDate(value));
+function renderReservationDatePicker(){
+  if(!reservationDateGrid||!reservationDateMonth)return;
+  const year=reservationVisibleMonth.getFullYear();
+  const month=reservationVisibleMonth.getMonth();
+  const firstDayOffset=(new Date(year,month,1).getDay()+6)%7;
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  reservationDateMonth.textContent=new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric'}).format(reservationVisibleMonth);
+  reservationDateGrid.innerHTML='';
+  for(let i=0;i<firstDayOffset;i++)reservationDateGrid.appendChild(document.createElement('span'));
+  for(let day=1;day<=daysInMonth;day++){
+    const date=new Date(year,month,day);
+    const value=dateToValue(date);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='date-picker-day';
+    button.textContent=String(day);
+    button.setAttribute('role','gridcell');
+    const isBlocked=blockedReservationDates.has(value);
+    const isPast=date<todayDate;
+    if(isBlocked||isPast){
+      button.disabled=true;
+      button.classList.toggle('is-blocked',isBlocked);
+      button.setAttribute('aria-label',`${day}, ${isBlocked?'sin servicio':'fecha no disponible'}`);
+    }else{
+      button.addEventListener('click',()=>selectReservationDate(value));
+    }
+    if(value===reservationDate?.value){button.classList.add('is-selected');button.setAttribute('aria-current','date')}
+    reservationDateGrid.appendChild(button);
+  }
+  const previousButton=reservationDateCalendar?.querySelector('[data-date-action="previous"]');
+  if(previousButton)previousButton.disabled=reservationVisibleMonth<=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);
+}
+function setReservationDateTrigger(value){
+  if(!reservationDateTrigger)return;
+  reservationDateTrigger.textContent=value?formatReservationDate(value):'Seleccionar fecha';
+  reservationDateTrigger.classList.toggle('has-value',Boolean(value));
+}
+function selectReservationDate(value){
+  if(blockedReservationDates.has(value))return;
+  reservationDate.value=value;
+  setReservationDateTrigger(value);
+  updateReservationAvailability();
+  closeReservationDatePicker();
+  renderReservationDatePicker();
+}
+function openReservationDatePicker(){
+  if(reservationDate?.value)reservationVisibleMonth=new Date(valueToDate(reservationDate.value).getFullYear(),valueToDate(reservationDate.value).getMonth(),1);
+  renderReservationDatePicker();
+  reservationDateCalendar?.removeAttribute('hidden');
+  reservationDateTrigger?.setAttribute('aria-expanded','true');
+}
+function closeReservationDatePicker(){
+  reservationDateCalendar?.setAttribute('hidden','');
+  reservationDateTrigger?.setAttribute('aria-expanded','false');
+}
+reservationDateTrigger?.addEventListener('click',()=>reservationDateCalendar?.hasAttribute('hidden')?openReservationDatePicker():closeReservationDatePicker());
+reservationDateCalendar?.addEventListener('click',event=>{
+  const action=event.target.closest('[data-date-action]')?.dataset.dateAction;
+  if(!action)return;
+  reservationVisibleMonth=new Date(reservationVisibleMonth.getFullYear(),reservationVisibleMonth.getMonth()+(action==='next'?1:-1),1);
+  renderReservationDatePicker();
+});
+document.addEventListener('click',event=>{if(reservationDatePicker&&!reservationDatePicker.contains(event.target))closeReservationDatePicker()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&reservationDateCalendar&&!reservationDateCalendar.hasAttribute('hidden')){closeReservationDatePicker();reservationDateTrigger?.focus()}});
+if(reservationDate&&blockedReservationDates.has(reservationDate.value))reservationDate.value='';
+setReservationDateTrigger(reservationDate?.value||'');
+renderReservationDatePicker();
 function updateReservationAvailability(){
   if(!reservationDate||!reservationTime)return;
-  const isChristmasEve=reservationDate.value===christmasEveDate;
-  reservationDate.setCustomValidity(isChristmasEve?'El 24 de diciembre no hay servicio y no se aceptan reservas.':'');
+  const isBlocked=blockedReservationDates.has(reservationDate.value);
+  reservationDate.setCustomValidity(isBlocked?'El 24 de diciembre no hay servicio y no se aceptan reservas.':'');
   reservationTime.max='';
   reservationTime.setCustomValidity('');
 }
 reservationDate?.addEventListener('change',updateReservationAvailability);
 reservationDate?.addEventListener('input',updateReservationAvailability);
+reservationDate?.addEventListener('change',()=>{setReservationDateTrigger(reservationDate.value);renderReservationDatePicker()});
 reservationTime?.addEventListener('input',updateReservationAvailability);
 updateReservationAvailability();
 const bindNetlifyForm=(form,{multipart=false,successMessage,submitLabel}={})=>form?.addEventListener('submit',async event=>{
@@ -48,6 +128,7 @@ const bindNetlifyForm=(form,{multipart=false,successMessage,submitLabel}={})=>fo
     const response=await fetch(form.getAttribute('action')||'/',options);
     if(!response.ok)throw new Error('No se pudo enviar');
     form.reset();
+    if(form===reservationForm){setReservationDateTrigger('');closeReservationDatePicker();reservationVisibleMonth=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);renderReservationDatePicker();updateReservationAvailability();}
     status.className='form-status is-success';
     status.textContent=successMessage||'Solicitud enviada correctamente.';
   }catch(error){
