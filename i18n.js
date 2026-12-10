@@ -41,6 +41,7 @@
   add('Ver carta QR oficial ↗','Ver carta QR oficial ↗','View official QR menu ↗','Voir la carte QR officielle ↗','Ikusi QR karta ofiziala ↗','Veure la carta QR oficial ↗','Vedi la carta QR ufficiale ↗','Offizielle QR-Speisekarte ansehen ↗','공식 QR 메뉴 보기 ↗');
   add('Solicitar una mesa ↗','Solicitar una mesa ↗','Request a table ↗','Demander une table ↗','Mahai bat eskatu ↗','Sol·licitar una taula ↗','Richiedi un tavolo ↗','Tisch anfragen ↗','테이블 요청 ↗');
   add('Conocer el asador ↗','Conocer el asador ↗','Discover the grill house ↗','Découvrir le grill ↗','Erretegia ezagutu ↗','Conèixer l’asador ↗','Scopri la griglieria ↗','Das Grillrestaurant entdecken ↗','그릴 레스토랑 알아보기 ↗');
+  add('La mesa también<br>se celebra.','La mesa también<br>se celebra.','The table is part of the celebration too.','La table fait aussi partie de la fête.','Mahaia ere ospakizunaren parte da.','La taula també forma part de la celebració.','Anche la tavola fa parte della festa.','Auch der Tisch gehört zur Feier.','테이블도 축하의 일부입니다.');
 
   // Portada.
   add('Maitagarri · Calle Mercaderes, 16','Maitagarri · Calle Mercaderes, 16','Maitagarri · 16 Calle Mercaderes','Maitagarri · 16, rue Mercaderes','Maitagarri · Mercaderes kalea, 16','Maitagarri · Carrer Mercaderes, 16','Maitagarri · Calle Mercaderes, 16','Maitagarri · Calle Mercaderes 16','Maitagarri · Mercaderes 거리 16');
